@@ -1,0 +1,100 @@
+:root {
+  --night: #0c1424;
+  --panel: #111c31ed;
+  --field: #1a2743;
+  --line: #2c3c5f;
+  --text: #edf2fc;
+  --quiet: #9fb0cf;
+  --left: #5e9bff;
+  --right: #2fd0c3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--night); color: var(--text); font-size: 15px; line-height: 1.4; }
+main { position: relative; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.stage { position: absolute; inset: 0 0 150px; }
+.stage canvas { display: block; }
+
+button, select, input { font: inherit; color: inherit; }
+button, select, input[type="text"], input[type="number"] {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+}
+button { cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled), select:hover { border-color: var(--quiet); }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+header { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 16px; pointer-events: none; }
+.encoder {
+  --side: var(--left);
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  max-width: 50%;
+  padding: 8px 16px;
+  border: 1.5px solid var(--side);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.side1 { --side: var(--right); }
+.encoder i { width: 12px; height: 12px; border-radius: 50%; background: var(--side); }
+.encoder select, .encoder b { font-weight: 650; font-size: 17px; min-width: 0; }
+.encoder select { background: none; border: 0; padding: 0; min-height: 28px; text-overflow: ellipsis; }
+.encoder option { background: var(--field); font-size: 15px; }
+.encoder small { grid-column: 2; color: var(--quiet); font-variant-numeric: tabular-nums; }
+
+.caption {
+  position: relative;
+  margin: auto auto 16px;
+  max-width: min(760px, 92vw);
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(18px, 2.2vw, 26px);
+  font-weight: 600;
+  line-height: 1.25;
+  pointer-events: none;
+  text-shadow: 0 1px 12px var(--night);
+}
+.caption small { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; color: var(--quiet); }
+
+.panel { position: relative; background: var(--panel); border-top: 1px solid var(--line); padding: 12px 16px 16px; display: grid; gap: 12px; }
+.panel > * { width: 100%; max-width: 1080px; margin-inline: auto; }
+.bar, .transport, .actions, .presets, .chips, .prompt { display: flex; align-items: center; gap: 8px; }
+.bar { flex-wrap: wrap; }
+.modes { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.modes button { border: 0; border-radius: 0; background: none; color: var(--quiet); }
+.modes button[aria-selected="true"] { background: var(--field); color: var(--text); font-weight: 600; }
+.transport { flex: 1 1 280px; min-width: 0; justify-content: flex-end; }
+.transport input { flex: 1; min-width: 60px; accent-color: var(--text); }
+.transport [aria-pressed="true"] { border-color: var(--text); }
+.clock { color: var(--quiet); font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+form, .blind { display: grid; gap: 10px; }
+.panel > *, form > * { min-width: 0; }
+.prompt input[type="text"] { flex: 1; min-width: 0; }
+.actions { flex-wrap: wrap; }
+.actions label { margin-left: auto; color: var(--quiet); display: flex; align-items: center; gap: 8px; }
+.actions input { width: 92px; color: var(--text); }
+.go { background: var(--text); border-color: var(--text); color: var(--night); font-weight: 650; }
+.presets, .chips { overflow-x: auto; scrollbar-width: thin; }
+.presets select { width: 170px; flex: none; color: var(--quiet); }
+.pick0 { border-color: var(--left); }
+.pick1 { border-color: var(--right); }
+.tally { margin-left: auto; color: var(--quiet); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+.error { color: #ffb4a2; }
+
+@media (max-width: 640px) {
+  header { padding: 10px; gap: 8px; }
+  .encoder { padding: 6px 10px; }
+  .encoder select, .encoder b { font-size: 14px; }
+  .encoder small { font-size: 12px; }
+  .panel { padding: 10px; }
+  .actions label, .tally { margin-left: 0; }
+  .clock { min-width: 76px; }
+  button, select { padding-inline: 9px; }
+}

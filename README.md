@@ -1,0 +1,99 @@
+# ARDY-Lite
+
+English | [简体中文](README.zh-CN.md)
+
+**Run [NVIDIA ARDY](https://github.com/nv-tlabs/ardy) text-to-motion with about 2 GB of GPU memory instead of 15.**
+
+ARDY is small, but the Llama 3 8B encoder that reads its prompts is not. ARDY-Lite replaces that encoder with a small one. ARDY's own weights stay untouched.
+
+![Cartwheel, kick, salute, jump and archery with the original, Qwen3 and ModernBERT encoders](media/compare.gif)
+
+*Only the text encoder differs. Same noise for all three, seed 0, no retries. Prompts picked for visible motion.*
+
+| | Original | ARDY-Lite Qwen3 | ARDY-Lite ModernBERT |
+|---|---|---|---|
+| Encoder size | 8B, 14.1 GiB | 0.6B, 1.19 GiB | 0.17B, 0.35 GiB |
+| Encoder + ARDY in `nvidia-smi` | ~15.6 GiB (estimate) | 2.69 GiB | 1.85 GiB |
+| Time per prompt, RTX 5090 | 31-45 ms | 9-16 ms | 4-13 ms |
+| NVIDIA's benchmark, R@3 | 69.2 | 69.4 | 69.4 |
+| Unseen wording, R@3 | 52.9 | 52.5 | 51.5 |
+| Weights | | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
+
+R@3 is how often a motion's own prompt ranks in the top 3. Differences this small on the benchmark are noise: expect the same quality, not better.
+
+**Which one?** Qwen3 by default, above all if users or an AI write the prompts. ModernBERT if every megabyte counts.
+
+## Use it
+
+Install [ARDY](https://github.com/nv-tlabs/ardy), then:
+
+```sh
+pip install git+https://github.com/k3scat/ardy-lite
+```
+
+```python
+from ardy.model import load_model
+from ardy_lite import ArdyLiteEncoder
+
+encoder = ArdyLiteEncoder.from_pretrained("k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B")
+model = load_model("soma", text_encoder=encoder)  # also core, core8, g1, g18, soma-kimodo
+```
+
+**ARDY's interactive demo:** in `scripts/interactive_demo/loading.py`, return the encoder from `_build_text_encoder`:
+
+```python
+from ardy_lite import ArdyLiteEncoder
+return ArdyLiteEncoder.from_pretrained("k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B", device=device)
+```
+
+Then delete `.cache/text_embeddings`. The demo caches vectors by prompt text only and would keep using the old encoder's.
+
+**Only the vector:** `vectors, _ = encoder(["A person waves."])` gives `[1, 1, 4096]`. Do not normalise it. It also runs on a CPU, at about 100 ms (Qwen3) or 30 ms (ModernBERT) per prompt.
+
+## Memory
+
+![GPU memory of ARDY with each encoder](media/memory.png)
+
+## Quality
+
+![Quality loss of each encoder](media/quality.png)
+
+- **Prompt switches mid-motion, pose and path constraints:** no meaningful loss for either model.
+- **All six ARDY checkpoints** (SOMA, Core, G1) were tested with both models.
+- Full numbers, method and caveats: [docs/RESULTS.md](docs/RESULTS.md)
+
+![A boxing prompt with five different encoders](media/encoders.gif)
+
+## Limits
+
+- **Moves missing from the training text can fail.** Ask for "gangnam style" and the original dances, while ours mostly don't:
+
+  ![Gangnam style: the original dances, both small encoders mostly do not](media/failure.gif)
+
+- English only. Nobody has rated the motions by eye in a controlled test yet.
+- ARDY itself often ignores the order of actions in one prompt, with any encoder. Send actions one after another.
+
+## Try your own prompts
+
+A side-by-side viewer with live prompts and a blind test:
+
+```sh
+git clone https://github.com/k3scat/ardy-lite && cd ardy-lite
+cd web && bun install && bun run build && cd ..
+pip install -e ".[eval]"
+python -m ardy_lite.serve k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B k3scat/Llama-3-ARDY-Lite-ModernBERT    # port 8787
+```
+
+Add `teacher` to include the original encoder (needs 15 GB more). The server has no login and listens on all interfaces; add `--host 127.0.0.1` on an untrusted network.
+
+To retrain or repeat the tests, see [docs/REPRODUCE.md](docs/REPRODUCE.md).
+
+## Licence and credits
+
+Code: Apache 2.0. Weights: **Built with Meta Llama 3.** They were trained to match the outputs of a Llama 3 based encoder and are shared under the [Llama 3 licence](https://llama.meta.com/llama3/license/). ARDY's weights have their own NVIDIA licence.
+
+Built on [ARDY](https://github.com/nv-tlabs/ardy), [Kimodo](https://github.com/nv-tlabs/kimodo), [LLM2Vec](https://github.com/McGill-NLP/llm2vec), [Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) and [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base). Training text: [SEED Timeline Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations) by NVIDIA (CC BY 4.0, filtered, reworded and combined), [HumanML3D](https://github.com/EricGuo5513/HumanML3D) and prompts written with Qwen3-VL-4B.
+
+Thanks to [mizu1/ardy-0.5b](https://github.com/mizu1/ardy-0.5b), which started this idea for ARDY, and [ubaada's Kimodo adapter](https://huggingface.co/ubaada/kimodo-qwen3-0.6b-adapter).
+
+Not affiliated with NVIDIA or Meta.

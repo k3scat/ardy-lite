@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ardy-lite"
+version = "0.1.0"
+description = "Small drop-in text encoders for NVIDIA ARDY"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = ["torch>=2.4", "transformers>=5.1", "safetensors", "huggingface_hub"]
+
+[project.optional-dependencies]
+eval = ["numpy<2", "scipy", "omegaconf"]
+
+[tool.setuptools]
+packages = ["ardy_lite"]
+package-data = { ardy_lite = ["mean.npy"] }
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+per-file-ignores = { "ardy_lite/prompts.py" = ["E402"], "ardy_lite/traindata.py" = ["E501"] }

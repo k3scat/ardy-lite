@@ -1,0 +1,23 @@
+__pycache__/
+*.egg-info/
+.ruff_cache/
+.venv*/
+node_modules/
+.next/
+web/out/
+*.tsbuildinfo
+next-env.d.ts
+
+# made by the training and test scripts
+/data/
+/ext/
+/logs/
+/runs/
+/sets/
+/vec/
+
+# weights live on Hugging Face
+/models/
+/release/
+
+/PLAN.md
