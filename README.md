@@ -6,9 +6,9 @@ English | [简体中文](README.zh-CN.md)
 
 ARDY is small, but the Llama 3 8B encoder that reads its prompts is not. ARDY-Lite replaces that encoder with a small one. ARDY's own weights stay untouched.
 
-![Cartwheel, kick, salute, jump and archery with the original, Qwen3 and ModernBERT encoders](media/compare.gif)
+![Cartwheel, hip hop, roundhouse kick, breakdance, ninja, K-pop and pirouette with the original, Qwen3 and ModernBERT encoders](media/compare.gif)
 
-*Only the text encoder differs. Same noise for all three, seed 0, no retries. Prompts picked for visible motion.*
+*Only the text encoder differs. Same noise for all three, seed 0, no retries. Prompts hand-picked for flashy motion; trails added for looks.*
 
 | | Original | ARDY-Lite Qwen3 | ARDY-Lite ModernBERT |
 |---|---|---|---|
