@@ -17,7 +17,7 @@ ARDY is small, but the Llama 3 8B encoder that reads its prompts is not. ARDY-Li
 | Time per prompt, RTX 5090 | 27 ms | 9 ms | 5 ms |
 | NVIDIA's benchmark, R@3 | 69.2 | 69.4 | 69.4 |
 | Prompts from outside sources, R@3 | 37.5 | 37.0 | 36.6 |
-| Weights | | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
+| Weights | [LLM2Vec](https://huggingface.co/McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
 
 R@3 is how often a motion's own prompt ranks in the top 3. Differences this small on the benchmark are noise, not an improvement. The outside prompts are 1,000 sentences by people who had no part in the training text. They are hard for the original too.
 

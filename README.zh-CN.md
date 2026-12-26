@@ -17,7 +17,7 @@ ARDY 本身很小，但负责读取提示词的 Llama 3 8B 编码器很大。ARD
 | 每条提示词耗时（RTX 5090） | 27 毫秒 | 9 毫秒 | 5 毫秒 |
 | NVIDIA 基准测试，R@3 | 69.2 | 69.4 | 69.4 |
 | 外部来源提示词，R@3 | 37.5 | 37.0 | 36.6 |
-| 权重 | | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
+| 权重 | [LLM2Vec](https://huggingface.co/McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
 
 R@3 表示生成的动作与其对应提示词的匹配度排进前 3 名的比例。基准测试上这么小的差距属于随机波动，并不代表更好。外部提示词共 1,000 条，由与训练文本无关的人撰写，对原版来说同样很难。
 
