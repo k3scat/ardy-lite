@@ -70,8 +70,9 @@ def bench_cases():
     for p in sorted((BENCH / "testsuite/content").rglob("meta.json")):
         rel = p.parent.relative_to(BENCH / "testsuite/content")
         if rel.parts[0].startswith("text2motion"):
-            m = json.loads(p.read_text())
-            out.append({"id": str(rel), "kind": rel.parts[1], "text": m["text"], "duration": float(m["duration"])})
+            m, motion = [json.loads((p.parent / n).read_text()) for n in ("meta.json", "seed_motion.json")]
+            out.append({"id": rel.as_posix(), "kind": rel.parts[1], "family": family(motion["move_name"]),
+                        "text": m["text"], "duration": float(m["duration"])})  # fmt: skip
     return out
 
 

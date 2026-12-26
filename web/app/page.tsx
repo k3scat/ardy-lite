@@ -21,6 +21,8 @@ export default function Page() {
   const stage = useRef<Stage>(null);
   const scrub = useRef<HTMLInputElement>(null);
   const clock = useRef<HTMLSpanElement>(null);
+  /** Goes up on every mode change, so late answers for the previous mode are dropped. */
+  const turn = useRef(0);
   const live = useRef({ on: false, session: "", text: "", queued: "", busy: false, seed: 0, lag: 0.3 });
 
   const [encoders, setEncoders] = useState<Encoder[]>([]);
@@ -41,17 +43,19 @@ export default function Page() {
   const [tally, setTally] = useState<Record<string, number>>({});
 
   const run = useCallback(async (job: Job) => {
+    const mine = turn.current;
     setBusy(true);
     setError("");
     try {
       const out = await generate({ ...job, encoders: job.ids });
+      if (mine !== turn.current) return;
       stage.current?.append(out.cut, out.poses);
       setRuns(out.runs);
       return out;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The server did not answer.");
+      if (mine === turn.current) setError(e instanceof Error ? e.message : "The server did not answer.");
     } finally {
-      setBusy(false);
+      if (mine === turn.current) setBusy(false);
     }
   }, []);
 
@@ -151,12 +155,17 @@ export default function Page() {
   }, [playing, speed, mode]);
 
   const changeMode = (next: Mode) => {
+    if (next === mode) return;
+    turn.current++;
+    setBusy(false);
+    live.current.on = false;
     live.current = { on: false, session: "", text: "", queued: "", busy: false, seed: 0, lag: live.current.lag };
     setMode(next);
     setRound(undefined);
     setOverlay(false);
     stage.current?.setOverlay(false);
     if (next === "blind") nextRound();
+    else if (mode === "blind") compare(pair, segments, seed); // the blind figures may be in swapped order
   };
 
   const sendLive = (text: string) => {

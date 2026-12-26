@@ -152,6 +152,7 @@ def handler(studio, skin):
                     return self.reply(studio.generate(req), "application/octet-stream")
                 if self.path == "/api/vote":
                     row = {k: req.get(k) for k in ("left", "right", "vote", "text", "seed")}
+                    (ROOT / "runs").mkdir(exist_ok=True)
                     with open(ROOT / "runs/votes.jsonl", "a") as f:
                         f.write(json.dumps({"time": int(time.time()), **row}) + "\n")
                     return self.reply(b"{}")
@@ -169,9 +170,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("encoders", nargs="+")
     ap.add_argument("--port", type=int, default=8787)
-    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 opens it to your network; there is no login")
     ap.add_argument("--device", default="cuda")
-    ap.add_argument("--checkpoint", default="soma")
+    ap.add_argument("--checkpoint", default="soma", choices=["soma", "soma-kimodo"])
     a = ap.parse_args()
     studio = Studio(a.encoders, a.device, a.checkpoint)
     print(f"ready on port {a.port}", flush=True)

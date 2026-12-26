@@ -13,13 +13,13 @@ ARDY 本身很小，但负责读取提示词的 Llama 3 8B 编码器很大。ARD
 | | 原版 | ARDY-Lite Qwen3 | ARDY-Lite ModernBERT |
 |---|---|---|---|
 | 编码器大小 | 8B，14.1 GiB | 0.6B，1.19 GiB | 0.17B，0.35 GiB |
-| 编码器 + ARDY（`nvidia-smi`） | 约 15.6 GiB（估算） | 2.69 GiB | 1.85 GiB |
-| 每条提示词耗时（RTX 5090） | 31-45 毫秒 | 9-16 毫秒 | 4-13 毫秒 |
+| 编码器 + ARDY（`nvidia-smi`） | 15.63 GiB | 2.69 GiB | 1.85 GiB |
+| 每条提示词耗时（RTX 5090） | 27 毫秒 | 9 毫秒 | 5 毫秒 |
 | NVIDIA 基准测试，R@3 | 69.2 | 69.4 | 69.4 |
-| 未见过的措辞，R@3 | 52.9 | 52.5 | 51.5 |
+| 外部来源提示词，R@3 | 37.5 | 37.0 | 36.6 |
 | 权重 | | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
 
-R@3 表示生成的动作与其对应提示词的匹配度排进前 3 名的比例。基准测试上这么小的差距属于随机波动：质量与原版相当，并不是更好。
+R@3 表示生成的动作与其对应提示词的匹配度排进前 3 名的比例。基准测试上这么小的差距属于随机波动，并不代表更好。外部提示词共 1,000 条，由与训练文本无关的人撰写，对原版来说同样很难。
 
 **该选哪个？** 默认选 Qwen3，尤其是提示词由用户或 AI 编写时。显存非常紧张时选 ModernBERT。
 
@@ -48,11 +48,13 @@ return ArdyLiteEncoder.from_pretrained("k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B", de
 
 然后删除 `.cache/text_embeddings`。演示程序只按提示词文本缓存向量，不删除就会继续使用旧编码器的结果。
 
-**只需要向量：** `vectors, _ = encoder(["A person waves."])` 返回形状为 `[1, 1, 4096]` 的张量，请不要做归一化。也可以在 CPU 上运行，每条提示词约 100 毫秒（Qwen3）或 30 毫秒（ModernBERT）。
+**只需要向量：** `vectors, _ = encoder(["A person waves."])` 返回形状为 `[1, 1, 4096]` 的张量，请不要做归一化。如需在 CPU 上运行，请传入 `device="cpu"`，每条提示词约 100 毫秒（Qwen3）或 30 毫秒（ModernBERT）。
 
 ## 显存
 
 ![ARDY 搭配不同编码器时的显存占用](media/memory.png)
+
+ARDY 也可以把原版编码器放在 CPU 上运行，同样能省下显存，但在我们的测试中需要 15 GB 内存，每条提示词约 1.4 秒；这两个小模型只需 0.02-0.06 秒。
 
 ## 质量
 
@@ -86,13 +88,13 @@ pip install -e ".[eval]"
 python -m ardy_lite.serve k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B k3scat/Llama-3-ARDY-Lite-ModernBERT    # 端口 8787
 ```
 
-加上 `teacher` 可以同时对比原版编码器（需要多约 15 GB 显存）。服务器没有登录验证，并且会监听所有网络接口；在不可信的网络中请加上 `--host 127.0.0.1`。
+加上 `teacher` 可以同时对比原版编码器（需要多约 15 GB 显存）。如需让局域网内的其他设备访问，请加上 `--host 0.0.0.0`；服务器没有登录验证。
 
 如需重新训练或复现测试，见 [docs/REPRODUCE.md](docs/REPRODUCE.md)（英文）。
 
 ## 许可与致谢
 
-代码：Apache 2.0。权重：**Built with Meta Llama 3.** 训练目标是拟合一个基于 Llama 3 的编码器的输出，因此按 [Llama 3 许可证](https://llama.meta.com/llama3/license/)发布。ARDY 的权重另有 NVIDIA 自己的许可证。
+代码：Apache 2.0。权重：**Built with Meta Llama 3.** 训练目标是拟合一个基于 Llama 3 的编码器的输出，因此按 [Llama 3 许可证](https://llama.meta.com/llama3/license/)发布。该许可证限制使用 Llama 3 的输出来改进其他语言模型，是否适用于这类小型编码器尚不明确，商用前请自行确认。ARDY 的权重另有 NVIDIA 自己的许可证。
 
 本项目基于 [ARDY](https://github.com/nv-tlabs/ardy)、[Kimodo](https://github.com/nv-tlabs/kimodo)、[LLM2Vec](https://github.com/McGill-NLP/llm2vec)、[Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) 和 [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base)。训练文本来自 NVIDIA 的 [SEED Timeline Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations)（CC BY 4.0，经过筛选、改写和组合）、[HumanML3D](https://github.com/EricGuo5513/HumanML3D)，以及用 Qwen3-VL-4B 编写的提示词。
 

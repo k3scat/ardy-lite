@@ -46,13 +46,13 @@ class ArdyLiteEncoder(nn.Module):
         return enc
 
     @classmethod
-    def from_pretrained(cls, path, device="cuda", dtype=torch.bfloat16):
-        """The backbone runs in `dtype`; the small output head stays in float32."""
-        path = Path(path)
-        if not path.is_dir():
+    def from_pretrained(cls, path, device="cuda", dtype=torch.bfloat16, revision=None):
+        """Local folder or Hugging Face repo. The backbone runs in `dtype`; the small output head stays in float32."""
+        if not Path(path).is_dir():
             from huggingface_hub import snapshot_download
 
-            path = Path(snapshot_download(str(path)))
+            path = snapshot_download(path, revision=revision)
+        path = Path(path)
         conf = json.loads((path / "ardy_lite.json").read_text())
         backbone = AutoModel.from_config(AutoConfig.from_pretrained(path), dtype=dtype)
         enc = cls(backbone, AutoTokenizer.from_pretrained(path), **conf)
@@ -106,7 +106,8 @@ class ArdyLiteEncoder(nn.Module):
         if device is not None:
             super().to(device)
         if dtype is not None:
-            self.backbone.to(dtype)
+            for p in self.backbone.parameters():  # not .to(dtype): that would also round the position buffers
+                p.data = p.data.to(dtype)
         return self
 
     def get_device(self):

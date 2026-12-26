@@ -11,6 +11,12 @@ git clone https://github.com/ubaada/kimodo-qwen-adapter ext/kimodo-qwen-adapter 
 hf download nvidia/Kimodo-Motion-Gen-Benchmark --repo-type dataset --local-dir ext/bench
 hf download nvidia/SEED-Timeline-Annotations --repo-type dataset
 
+# mizu1's encoder, only to compare
+git clone https://github.com/mizu1/ardy-0.5b ext/ardy-0.5b && cp -r ext/ardy-0.5b/ardy-0.5b-model/student-final mizu
+for f in model.safetensors head.pt; do
+  curl -fL -o mizu/$f https://www.modelscope.cn/models/GenshinImpartStart/ardy-0.5b/resolve/master/$f
+done
+
 uv venv --python 3.11 && . .venv/bin/activate
 uv pip install --torch-backend=auto "torch==2.9.1" -e ext/ardy -e ".[eval]" bitsandbytes accelerate
 ```
@@ -42,8 +48,10 @@ python -m ardy_lite.motion val teacher qwen06 --seeds 3 --switch && python -m ar
 
 | Script | What it tests |
 |---|---|
+| `ardy_lite.outside` | Builds the outside prompts; then embed and test them like the sets above |
+| `ardy_lite.memory` | GPU memory and speed |
 | `ardy_lite.constrained` | Text plus pose or path constraints |
 | `ardy_lite.cross` | Core and G1 checkpoints |
 | `ardy_lite.behave` | Left and right, turning, walking direction |
 
-Each file starts with the commands it needs.
+Each file starts with the commands it needs. Every report also writes per-prompt scores to `docs/scores`, and `python -m ardy_lite.scores` turns those into the tables.

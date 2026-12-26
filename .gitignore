@@ -11,6 +11,8 @@ next-env.d.ts
 # made by the training and test scripts
 /data/
 /ext/
+/mizu/
+/teacher/
 /logs/
 /runs/
 /sets/

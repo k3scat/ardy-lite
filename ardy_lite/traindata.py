@@ -121,7 +121,7 @@ def roughen(t, rng):
 
 
 def gist(t):
-    """Content words only, so 'The man bows' matches a held-out 'A person bows.'"""
+    """Content words only, so 'The man yawns' matches a held-out 'A person yawns.'"""
     drop = "a an the person man woman girl boy someone somebody he she they his her their its one is are with and then"
     return " ".join(w for w in re.findall(r"[a-z]+", t.lower()) if w not in drop.split())
 

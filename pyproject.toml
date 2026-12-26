@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ardy-lite"
-version = "0.1.0"
+version = "0.1.1"
 description = "Small drop-in text encoders for NVIDIA ARDY"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,7 @@ dependencies = ["torch>=2.4", "transformers>=5.1", "safetensors", "huggingface_h
 
 [project.optional-dependencies]
 eval = ["numpy<2", "scipy", "omegaconf"]
+test = ["pytest", "ruff"]
 
 [tool.setuptools]
 packages = ["ardy_lite"]

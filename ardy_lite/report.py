@@ -4,6 +4,7 @@ python -m ardy_lite.report <set> [--ref teacher]
 """
 
 import argparse
+import csv
 import json
 import re
 from collections import defaultdict
@@ -66,6 +67,18 @@ def upper_bound(diff, groups, n=4000, seed=0):
     return diff.mean(), np.quantile(total[pick].sum(1) / count[pick].sum(1), 0.95)
 
 
+def save_scores(name, prompts, scores):
+    """docs/scores/<name>.csv: how often each prompt was a hit, in percent of seeds, for `ardy_lite.scores`."""
+    fam = np.unique([p.get("family", p["id"]) for p in prompts], return_inverse=True)[1]
+    out, names = ROOT / f"docs/scores/{name}.csv", ["teacher", *sorted(set(scores) - {"teacher", "teacher-free"})]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["id", "kind", "family", *names])
+        for i, p in enumerate(prompts):
+            w.writerow([p["id"], p["kind"], fam[i], *(f"{scores[n][i]:.4g}" for n in names)])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("set")
@@ -89,11 +102,15 @@ def main():
     for f in run.glob("*.npz"):
         name, seed = f.stem.rsplit(".s", 1)
         runs[name][int(seed)] = np.load(f)["emb"]
-    score = {
-        n: {s: {k: hits(text[kind == k], e[kind == k]) for k in np.unique(kind)} for s, e in r.items()}
-        for n, r in runs.items()
-    }
+    score = defaultdict(dict)
+    for n, r in runs.items():
+        for s, e in r.items():
+            score[n][s] = np.zeros(len(prompts))
+            for k in np.unique(kind):
+                score[n][s][kind == k] = hits(text[kind == k], e[kind == k]) * 100
     ref = score.get(a.ref, {})
+    if "teacher" in score:
+        save_scores(run.name, prompts, {n: np.mean(list(r.values()), 0) for n, r in score.items()})
     for f in sorted(vec.glob("*.npy")):
         n = f.stem
         z = torch.tensor(np.load(f))[idx]
@@ -106,20 +123,16 @@ def main():
             msg = f"  {k:16s} n={int((kind == k).sum()):4d} cos {x:.3f} err {e:.3f}"
             seeds = sorted(set(score.get(n, {})) & set(ref))
             if seeds:
-                mine = np.mean([score[n][s][k] for s in seeds], 0) * 100
-                base = np.mean([ref[s][k] for s in seeds], 0) * 100
+                mine, base = [np.mean([q[s][kind == k] for s in seeds], 0) for q in (score[n], ref)]
                 loss, ub = upper_bound(base - mine, fam[kind == k])
                 msg += f" | R@3 {mine.mean():.1f} loss {loss:+.2f} (95% upper {ub:+.2f})"
             print(msg)
         if n in score and ref:
             seeds = sorted(set(score[n]) & set(ref))
-            mine, base = [
-                np.mean([np.concatenate([q[s][k] for k in np.unique(kind)]) for s in seeds], 0) for q in (score[n], ref)
-            ]
-            fams = np.concatenate([fam[kind == k] for k in np.unique(kind)])
-            loss, ub = upper_bound((base - mine) * 100, fams)
+            mine, base = [np.mean([q[s] for s in seeds], 0) for q in (score[n], ref)]
+            loss, ub = upper_bound(base - mine, fam)
             fid = np.mean([frechet(runs[n][s], runs[a.ref][s]) for s in seeds])
-            print(f"  ALL ({len(seeds)} seeds) R@3 {mine.mean() * 100:.1f} loss {loss:+.2f}", end=" ")
+            print(f"  ALL ({len(seeds)} seeds) R@3 {mine.mean():.1f} loss {loss:+.2f}", end=" ")
             print(f"(95% upper {ub:+.2f}) FID to ref {fid:.4f}")
 
 

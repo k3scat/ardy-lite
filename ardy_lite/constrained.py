@@ -12,25 +12,19 @@ import argparse
 import json
 import time
 from collections import defaultdict
-from pathlib import Path
 
 import numpy as np
 import torch
-from huggingface_hub import snapshot_download
 
 from ardy_lite.motion import StoredEncoder, embed_texts, generate, load_tmr
-from ardy_lite.prompts import ROOT, family, sanitize_text, write_set
-from ardy_lite.report import hits, upper_bound
+from ardy_lite.prompts import BENCH, ROOT, family, sanitize_text, write_set
+from ardy_lite.report import hits, save_scores, upper_bound
 
 RUN, BATCH = ROOT / "runs/constrained", 32
 
 
 def write():
-    part = "testsuite/content/constraints_withtext"
-    repo = snapshot_download(
-        "nvidia/Kimodo-Motion-Gen-Benchmark", repo_type="dataset", allow_patterns=[f"{part}/**"], local_files_only=True
-    )
-    root, out = Path(repo) / part, []
+    root, out = BENCH / "testsuite/content/constraints_withtext", []
     for f in sorted(root.rglob("seed_constraints.json")):
         meta, motion = [json.loads((f.parent / n).read_text()) for n in ("meta.json", "seed_motion.json")]
         out.append({"id": str(f.parent.relative_to(root)), "kind": "/".join(f.relative_to(root).parts[:2]),
@@ -123,6 +117,7 @@ def report():
         err[name].append(d["err"] * 100)
         hit[name].append(h * 100)
     err, hit = [{n: np.mean(v, 0) for n, v in x.items()} for x in (err, hit)]
+    save_scores("constrained", prompts, hit)
     group = np.array([k.split("/")[0] for k in kind])
     for name in err:
         print(f"\n{name}")

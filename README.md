@@ -13,13 +13,13 @@ ARDY is small, but the Llama 3 8B encoder that reads its prompts is not. ARDY-Li
 | | Original | ARDY-Lite Qwen3 | ARDY-Lite ModernBERT |
 |---|---|---|---|
 | Encoder size | 8B, 14.1 GiB | 0.6B, 1.19 GiB | 0.17B, 0.35 GiB |
-| Encoder + ARDY in `nvidia-smi` | ~15.6 GiB (estimate) | 2.69 GiB | 1.85 GiB |
-| Time per prompt, RTX 5090 | 31-45 ms | 9-16 ms | 4-13 ms |
+| Encoder + ARDY in `nvidia-smi` | 15.63 GiB | 2.69 GiB | 1.85 GiB |
+| Time per prompt, RTX 5090 | 27 ms | 9 ms | 5 ms |
 | NVIDIA's benchmark, R@3 | 69.2 | 69.4 | 69.4 |
-| Unseen wording, R@3 | 52.9 | 52.5 | 51.5 |
+| Prompts from outside sources, R@3 | 37.5 | 37.0 | 36.6 |
 | Weights | | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
 
-R@3 is how often a motion's own prompt ranks in the top 3. Differences this small on the benchmark are noise: expect the same quality, not better.
+R@3 is how often a motion's own prompt ranks in the top 3. Differences this small on the benchmark are noise, not an improvement. The outside prompts are 1,000 sentences by people who had no part in the training text. They are hard for the original too.
 
 **Which one?** Qwen3 by default, above all if users or an AI write the prompts. ModernBERT if every megabyte counts.
 
@@ -48,11 +48,13 @@ return ArdyLiteEncoder.from_pretrained("k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B", de
 
 Then delete `.cache/text_embeddings`. The demo caches vectors by prompt text only and would keep using the old encoder's.
 
-**Only the vector:** `vectors, _ = encoder(["A person waves."])` gives `[1, 1, 4096]`. Do not normalise it. It also runs on a CPU, at about 100 ms (Qwen3) or 30 ms (ModernBERT) per prompt.
+**Only the vector:** `vectors, _ = encoder(["A person waves."])` gives `[1, 1, 4096]`. Do not normalise it. To run it on a CPU, pass `device="cpu"`: about 100 ms (Qwen3) or 30 ms (ModernBERT) per prompt.
 
 ## Memory
 
 ![GPU memory of ARDY with each encoder](media/memory.png)
+
+ARDY can also run its original encoder on the CPU. That frees the same GPU memory, but took 15 GB of RAM and about 1.4 s per prompt in our test, against 0.02-0.06 s for these two.
 
 ## Quality
 
@@ -84,13 +86,13 @@ pip install -e ".[eval]"
 python -m ardy_lite.serve k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B k3scat/Llama-3-ARDY-Lite-ModernBERT    # port 8787
 ```
 
-Add `teacher` to include the original encoder (needs 15 GB more). The server has no login and listens on all interfaces; add `--host 127.0.0.1` on an untrusted network.
+Add `teacher` to include the original encoder (needs 15 GB more). To open it to your network, add `--host 0.0.0.0`; there is no login.
 
 To retrain or repeat the tests, see [docs/REPRODUCE.md](docs/REPRODUCE.md).
 
 ## Licence and credits
 
-Code: Apache 2.0. Weights: **Built with Meta Llama 3.** They were trained to match the outputs of a Llama 3 based encoder and are shared under the [Llama 3 licence](https://llama.meta.com/llama3/license/). ARDY's weights have their own NVIDIA licence.
+Code: Apache 2.0. Weights: **Built with Meta Llama 3.** They were trained to match the outputs of a Llama 3 based encoder and are shared under the [Llama 3 licence](https://llama.meta.com/llama3/license/). That licence restricts using Llama 3 outputs to improve other language models. Whether that covers small encoders like these is unclear, so check it before commercial use. ARDY's weights have their own NVIDIA licence.
 
 Built on [ARDY](https://github.com/nv-tlabs/ardy), [Kimodo](https://github.com/nv-tlabs/kimodo), [LLM2Vec](https://github.com/McGill-NLP/llm2vec), [Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) and [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base). Training text: [SEED Timeline Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations) by NVIDIA (CC BY 4.0, filtered, reworded and combined), [HumanML3D](https://github.com/EricGuo5513/HumanML3D) and prompts written with Qwen3-VL-4B.
 

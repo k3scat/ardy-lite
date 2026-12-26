@@ -17,7 +17,7 @@ from collections import defaultdict
 import numpy as np
 
 from ardy_lite.prompts import ROOT, sanitize_text, write_set
-from ardy_lite.report import hits, upper_bound
+from ardy_lite.report import hits, save_scores, upper_bound
 
 FIRST_REFERENCE = 10
 
@@ -55,7 +55,7 @@ def whitener(ref, dims=128):
 def report():
     data = json.loads((ROOT / "sets/cross.json").read_text())
     prompts, row = data["prompts"], {t: i for i, t in enumerate(data["texts"])}
-    ids = np.arange(len(prompts))
+    fam = np.array([p["family"] for p in prompts])
     for run in sorted((ROOT / "runs").glob("cross*")):
         text = np.load(run / "text.npy")[[row[sanitize_text(p["text"])] for p in prompts]]
         same = text @ text.T > 0.98
@@ -72,13 +72,16 @@ def report():
         }
         tmr = {n: np.mean([hits(text, d["emb"]) for s, d in r.items() if s < FIRST_REFERENCE], 0) * 100
                for n, r in runs.items()}  # fmt: skip
+        save_scores(f"match-{run.name.partition('@')[2] or 'soma'}", prompts, scores)
+        if run.name == "cross@soma-kimodo":
+            save_scores("soma-kimodo", prompts, tmr)
         print(f"\n{run.name}")
         for n in runs:
             line = []
             for label, x in (("match", scores), ("TMR", tmr)):
                 if label == "TMR" and not np.abs(runs[n][0]["emb"]).any():
                     continue
-                loss, ub = upper_bound(x["teacher"] - x[n], ids)
+                loss, ub = upper_bound(x["teacher"] - x[n], fam)
                 line.append(f"{label} {x[n].mean():5.1f} loss {loss:+6.2f} (95% upper {ub:+6.2f})")
             print(f"  {n:8s}", " | ".join(line))
 
