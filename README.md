@@ -15,13 +15,22 @@ ARDY is small, but the Llama 3 8B encoder that reads its prompts is not. ARDY-Li
 | Encoder size | 8B, 14.1 GiB | 0.6B, 1.19 GiB | 0.17B, 0.35 GiB |
 | Encoder + ARDY in `nvidia-smi` | 15.63 GiB | 2.69 GiB | 1.85 GiB |
 | Time per prompt, RTX 5090 | 27 ms | 9 ms | 5 ms |
-| NVIDIA's benchmark, R@3 | 69.2 | 69.4 | 69.4 |
-| Prompts from outside sources, R@3 | 37.5 | 37.0 | 36.6 |
+| NVIDIA's benchmark, R@3 | 69.2 | 69.2 | 69.3 |
+| Prompts from outside sources, R@3 | 37.5 | 36.3 | 36.5 |
+| 428 rare moves, from the name alone | 79% | 76% | 74% |
 | Weights | [LLM2Vec](https://huggingface.co/McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
 
-R@3 is how often a motion's own prompt ranks in the top 3. Differences this small on the benchmark are noise, not an improvement. The outside prompts are 1,000 sentences by people who had no part in the training text. They are hard for the original too.
+R@3 is how often a motion's own prompt ranks in the top 3. Differences this small on the benchmark are noise, not an improvement. The outside prompts are 1,000 sentences by people who had no part in the training text. They are hard for the original too. The last row counts how often a name such as "wing chun" gives the right move. Ours were trained on these names ([details](docs/RESULTS.md#named-moves)).
 
-**Which one?** Qwen3 by default, above all if users or an AI write the prompts. ModernBERT if every megabyte counts.
+**Which one?** Qwen3 by default, because its vectors stay closer to the original's on new wording. In our motion tests the two score about the same, so take ModernBERT if every megabyte counts.
+
+## New in v0.2: named moves
+
+![Gangnam style, hadouken, wing chun, kamehameha and kendo with the original encoder, v0.1 and v0.2](media/named.gif)
+
+*Only the name in the prompt. Same noise for all three, seed 0. Moves hand-picked because v0.1 missed them.*
+
+v0.1 often missed moves that are rare in motion datasets. v0.2 was trained further on more named moves and short commands. On 428 of the rare moves it trained on, it went from 68% to 76% (Qwen3) and from 68% to 74% (ModernBERT). On ordinary prompts, no difference to v0.1 was larger than chance.
 
 ## Use it
 
@@ -68,10 +77,7 @@ ARDY can also run its original encoder on the CPU. That frees the same GPU memor
 
 ## Limits
 
-- **Moves missing from the training text can fail.** Ask for "gangnam style" and the original dances, while ours mostly don't:
-
-  ![Gangnam style: the original dances, both small encoders mostly do not](media/failure.gif)
-
+- **Names it never trained on can still fail.** Among 35 such moves that the original handles, v0.2 got 54% (Qwen3) and 66% (ModernBERT) right, against 86%. Describing the movement works better than the name.
 - English only. Nobody has rated the motions by eye in a controlled test yet.
 - ARDY itself often ignores the order of actions in one prompt, with any encoder. Send actions one after another.
 
@@ -94,7 +100,7 @@ To retrain or repeat the tests, see [docs/REPRODUCE.md](docs/REPRODUCE.md).
 
 Code: Apache 2.0. Weights: **Built with Meta Llama 3.** They were trained to match the outputs of a Llama 3 based encoder and are shared under the [Llama 3 licence](https://llama.meta.com/llama3/license/). That licence restricts using Llama 3 outputs to improve other language models. Whether that covers small encoders like these is unclear, so check it before commercial use. ARDY's weights have their own NVIDIA licence.
 
-Built on [ARDY](https://github.com/nv-tlabs/ardy), [Kimodo](https://github.com/nv-tlabs/kimodo), [LLM2Vec](https://github.com/McGill-NLP/llm2vec), [Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) and [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base). Training text: [SEED Timeline Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations) by NVIDIA (CC BY 4.0, filtered, reworded and combined), [HumanML3D](https://github.com/EricGuo5513/HumanML3D) and prompts written with Qwen3-VL-4B.
+Built on [ARDY](https://github.com/nv-tlabs/ardy), [Kimodo](https://github.com/nv-tlabs/kimodo), [LLM2Vec](https://github.com/McGill-NLP/llm2vec), [Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) and [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base). Training text: [SEED Timeline Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations) by NVIDIA (CC BY 4.0, filtered, reworded and combined), [HumanML3D](https://github.com/EricGuo5513/HumanML3D) and prompts written with language models.
 
 Thanks to [mizu1/ardy-0.5b](https://github.com/mizu1/ardy-0.5b), which started this idea for ARDY, and [ubaada's Kimodo adapter](https://huggingface.co/ubaada/kimodo-qwen3-0.6b-adapter).
 

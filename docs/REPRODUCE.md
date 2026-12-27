@@ -36,6 +36,8 @@ python -m ardy_lite.train Qwen/Qwen3-Embedding-0.6B models/qwen06               
 python -m ardy_lite.train answerdotai/ModernBERT-base models/mbert --max-tokens 9000    # 1.3 h
 ```
 
+These steps give v0.1. v0.2 continues from those weights for up to 8,000 (Qwen3) and 10,000 (ModernBERT) more steps, with extra prompts for named moves and short commands mixed into the same text. The extra prompts are not in this repo, so v0.2 cannot be rebuilt from it alone.
+
 The loss compares vectors after ARDY's own text layers, because that is the only place they are used. Prompts written by the language model will differ slightly between runs. To keep your own test sentences out of training, put them in `data/heldout.txt` first.
 
 ## Test

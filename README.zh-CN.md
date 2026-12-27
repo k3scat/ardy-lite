@@ -15,13 +15,22 @@ ARDY 本身很小，但负责读取提示词的 Llama 3 8B 编码器很大。ARD
 | 编码器大小 | 8B，14.1 GiB | 0.6B，1.19 GiB | 0.17B，0.35 GiB |
 | 编码器 + ARDY（`nvidia-smi`） | 15.63 GiB | 2.69 GiB | 1.85 GiB |
 | 每条提示词耗时（RTX 5090） | 27 毫秒 | 9 毫秒 | 5 毫秒 |
-| NVIDIA 基准测试，R@3 | 69.2 | 69.4 | 69.4 |
-| 外部来源提示词，R@3 | 37.5 | 37.0 | 36.6 |
+| NVIDIA 基准测试，R@3 | 69.2 | 69.2 | 69.3 |
+| 外部来源提示词，R@3 | 37.5 | 36.3 | 36.5 |
+| 428 个少见动作（只给名称） | 79% | 76% | 74% |
 | 权重 | [LLM2Vec](https://huggingface.co/McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B) | [Hugging Face](https://huggingface.co/k3scat/Llama-3-ARDY-Lite-ModernBERT) |
 
-R@3 表示生成的动作与其对应提示词的匹配度排进前 3 名的比例。基准测试上这么小的差距属于随机波动，并不代表更好。外部提示词共 1,000 条，由与训练文本无关的人撰写，对原版来说同样很难。
+R@3 表示生成的动作与其对应提示词的匹配度排进前 3 名的比例。基准测试上这么小的差距属于随机波动，并不代表更好。外部提示词共 1,000 条，由与训练文本无关的人撰写，对原版来说同样很难。最后一行表示只输入动作名称（例如 “wing chun”，咏春）时动作正确的比例；我们的模型训练过这些名称，[详情见此](docs/RESULTS.md#named-moves)（英文）。
 
-**该选哪个？** 默认选 Qwen3，尤其是提示词由用户或 AI 编写时。显存非常紧张时选 ModernBERT。
+**该选哪个？** 默认选 Qwen3，遇到新的措辞时，它的向量更接近原版。两者在动作测试中的得分差不多，显存非常紧张时选 ModernBERT。
+
+## v0.2 更新：动作名称
+
+![江南 Style、波动拳、咏春、龟派气功和剑道：原版、v0.1 与 v0.2 对比](media/named.gif)
+
+*提示词里只有动作名称。三者噪声相同，随机种子为 0。这些动作是特意挑选的，因为 v0.1 做不好。*
+
+v0.1 经常做错动作数据集中少见的动作。v0.2 用更多动作名称和简短指令继续训练。在训练过的 428 个少见动作上，正确率从 68% 提高到 76%（Qwen3）和 74%（ModernBERT）。在普通提示词上，与 v0.1 的差距都在随机波动范围内。
 
 ## 使用方法
 
@@ -70,10 +79,7 @@ ARDY 也可以把原版编码器放在 CPU 上运行，同样能省下显存，�
 
 ## 局限
 
-- **训练文本中没有的动作可能会失败。** 例如输入 “gangnam style”（江南 Style），原版会跳舞，而我们的两个模型大多不会：
-
-  ![江南 Style：原版在跳舞，两个小型编码器大多没有](media/failure.gif)
-
+- **没有训练过的动作名称仍可能失败。** 在 35 个原版能做好的此类动作上，v0.2 的正确率为 54%（Qwen3）和 66%（ModernBERT），原版为 86%。直接描述动作比只写名称更可靠。
 - 只支持英文提示词。目前还没有做过真人对照评分。
 - 无论使用哪种编码器，ARDY 本身都经常忽略同一条提示词里的动作顺序。请把动作逐条发送。
 
@@ -96,7 +102,7 @@ python -m ardy_lite.serve k3scat/Llama-3-ARDY-Lite-Qwen3-0.6B k3scat/Llama-3-ARD
 
 代码：Apache 2.0。权重：**Built with Meta Llama 3.** 训练目标是拟合一个基于 Llama 3 的编码器的输出，因此按 [Llama 3 许可证](https://llama.meta.com/llama3/license/)发布。该许可证限制使用 Llama 3 的输出来改进其他语言模型，是否适用于这类小型编码器尚不明确，商用前请自行确认。ARDY 的权重另有 NVIDIA 自己的许可证。
 
-本项目基于 [ARDY](https://github.com/nv-tlabs/ardy)、[Kimodo](https://github.com/nv-tlabs/kimodo)、[LLM2Vec](https://github.com/McGill-NLP/llm2vec)、[Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) 和 [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base)。训练文本来自 NVIDIA 的 [SEED Timeline Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations)（CC BY 4.0，经过筛选、改写和组合）、[HumanML3D](https://github.com/EricGuo5513/HumanML3D)，以及用 Qwen3-VL-4B 编写的提示词。
+本项目基于 [ARDY](https://github.com/nv-tlabs/ardy)、[Kimodo](https://github.com/nv-tlabs/kimodo)、[LLM2Vec](https://github.com/McGill-NLP/llm2vec)、[Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) 和 [ModernBERT](https://huggingface.co/answerdotai/ModernBERT-base)。训练文本来自 NVIDIA 的 [SEED Timeline Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations)（CC BY 4.0，经过筛选、改写和组合）、[HumanML3D](https://github.com/EricGuo5513/HumanML3D)，以及由语言模型编写的提示词。
 
 感谢 [mizu1/ardy-0.5b](https://github.com/mizu1/ardy-0.5b) 率先在 ARDY 上尝试这个思路，也感谢 [ubaada 的 Kimodo 适配器](https://huggingface.co/ubaada/kimodo-qwen3-0.6b-adapter)。
 

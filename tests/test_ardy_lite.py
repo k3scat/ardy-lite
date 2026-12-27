@@ -77,7 +77,7 @@ def test_upper_bound_is_wider_when_families_move_together():
 
 def test_published_scores_give_the_published_numbers():
     t = table(ROOT / "docs/scores/bench.csv")
-    assert [round(x, 2) for x in t["qwen06"]] == [69.37, -0.17, 0.42]
+    assert [round(x, 2) for x in t["qwen06"]] == [69.18, 0.02, 0.59]
 
 
 @pytest.fixture
